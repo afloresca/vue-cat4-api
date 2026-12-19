@@ -12,16 +12,18 @@ export default {
       default: null,
     },
   },
-  emits: ['save:resource', 'delete:resource'],
+  // Emitting events for resource actions and submission state
+  emits: ['save:resource', 'delete:resource', 'submitting'],
   data() {
     return {
       resourceForm: {
         ...(this.resource || {}),
         progress: this.resource?.progress ?? 0,
-        learningNotes: this.resource?.learningNotes ?? [],
+        learningNotes: [...(this.resource?.learningNotes ?? [])], //cloning learning notes
       },
       tagsText: (this.resource?.tags || []).join(', '),
       formError: '',
+      isSubmitting: false,
     };
   },
   computed: {
@@ -30,6 +32,79 @@ export default {
     },
   },
   methods: {
+    setSubmitting(isSubmitting) {
+      this.isSubmitting = isSubmitting;
+      this.$emit('submitting', isSubmitting);
+    },
+    async createOrUpdateServerResource(resource) {
+      if (!this.isNew) {
+        return this.updateServerResource(resource);
+      } else {
+        return this.createServerResource(resource);
+      } 
+    },
+    async deleteServerResource(resourceId) {
+      let errorOccurred = false;
+      try {
+        this.setSubmitting(true);
+        const response = await fetch(`http://localhost:3000/resources/${resourceId}`, {
+          method: 'DELETE',
+        });
+        if (!response.ok) {
+          throw new Error(`HTTP error! status: ${response.status}`);
+        }
+      } catch (error) {
+        console.error('Failed to delete resource on server: ', error);
+        errorOccurred = true;
+      }
+      this.setSubmitting(false);
+      return !errorOccurred;
+    },
+    async createServerResource(resource) {
+      try {
+        this.setSubmitting(true);
+        const response = await fetch(`http://localhost:3000/resources`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(resource),
+        });
+        if (!response.ok) {
+          throw new Error(`HTTP error! status: ${response.status}`);
+        }
+        const data = await response.json();
+        return data;
+      } catch (error) {
+        console.error('Failed to create resource on server: ', error);
+        return {};
+      } finally {
+        this.setSubmitting(false);
+      }
+    },
+    async updateServerResource(resource) {
+      try {
+        this.setSubmitting(true);
+        const response = await fetch(`http://localhost:3000/resources/${resource.id}`, {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(resource),
+        });
+        if (!response.ok) {
+          throw new Error(`HTTP error! status: ${response.status}`);
+        }
+        const data = await response.json();
+        return data;
+
+      } catch (error) {
+        console.error('Failed to update resource on server: ', error);
+        return {};
+      } finally {
+        this.setSubmitting(false);
+      }
+    },
     saveResource() {
       const errorMessage = this.validateResource();
       if (errorMessage) {
@@ -38,7 +113,6 @@ export default {
       }
 
       this.formError = '';
-
       const payload = {
         ...this.resourceForm,
         tags: this.tagsText
@@ -53,7 +127,16 @@ export default {
         content: note.content,
       }));
 
-      this.$emit('save:resource', payload);
+      //now let's insert or update the resource on the server if it has an ID
+      this.createOrUpdateServerResource(payload)
+        .then(data => {
+          if (data && data.id) {
+                this.$emit('save:resource', data);
+          } else {
+            this.formError = 'Failed to insert/update resource on server.';
+            return;
+          }
+        });
     },
     addNote(content) {
       this.resourceForm.learningNotes.push({ content });
@@ -62,7 +145,17 @@ export default {
       this.resourceForm.learningNotes = this.resourceForm.learningNotes.filter((note) => note.id !== noteId);
     },
     deleteResource() {
-      this.$emit('delete:resource', this.resource.id);
+      if (!this.isNew){
+        this.deleteServerResource(this.resource.id)
+        .then(success => {
+          if (success) {
+             this.$emit('delete:resource', this.resource.id);     // Resource deleted successfully, no action needed
+          } else {
+            this.formError = 'Failed to delete resource on server.';
+            return;
+          }
+        });
+      }
     },
     validateResource() {
       const errors = [];
@@ -150,8 +243,8 @@ export default {
       </div>
 
       <div class="resource-form__actions">
-        <button type="submit" class="button">Save</button>
-        <button v-if="!isNew" type="button" class="button resource-form__btn--cancel" @click="deleteResource()">
+        <button type="submit" class="button" :disabled="isSubmitting">Save</button>
+        <button v-if="!isNew" type="button" class="button resource-form__btn--cancel" @click="deleteResource()" :disabled="isSubmitting">
           Delete
         </button>
       </div>

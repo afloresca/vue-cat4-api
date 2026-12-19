@@ -18,10 +18,16 @@ export default {
   data() {
     return {
       showDetail: false,
+      isLoading: false,
+      apiError: false,
+      errorMessage: '',
+      cardResource: { ...this.resource },
+      isSubmitting: false,
     };
   },
   methods: {
     handleSave(updatedResource) {
+      this.cardResource = { ...updatedResource };
       this.$emit('update:resource', updatedResource);
       this.showDetail = false;
     },
@@ -29,43 +35,125 @@ export default {
       this.$emit('delete:resource', resourceId);
       this.showDetail = false;
     },
+    // Fetch a single resource by its ID from the server
+    async fetchResourceById(resourceId) {
+      try{
+        this.isLoading = true;        
+        const response = await fetch(`http://localhost:3000/resources/${resourceId}`);
+        if (!response.ok) {
+          throw new Error(`HTTP error! status: ${response.status}`);
+        }
+        const resource = await response.json();
+        return {
+          ...resource
+        };
+      } catch (error) {
+        this.errorMessage = 'Failed to fetch resource by ID';
+        this.apiError = true;
+        this.isLoading = false;
+        console.error('Failed to fetch resource by ID, check the server, check your code or go to gym, I really don\'t care, anyway, this is the error: ', error);
+      } finally {
+        this.isLoading = false;
+      }
+    },
+    loadResource(resourceId) {
+      this.showDetail = false;
+      this.apiError = false;
+      this.fetchResourceById(resourceId).then(resource => {
+        if (resource) {
+          this.cardResource = resource;
+          this.showDetail = true;
+        }
+      });
+    }
   },
 };
 </script>
 
 <template>
-  <div class="card" @click="showDetail = true">
-    <img :src="resource.image" :alt="resource.title" class="card__image" />
+  <!-- Let's show loading, error, or the resource card 
+       resource card css class will be give some style-->
+  <div v-if="isLoading" class="resource-card__status" role="status">
+    <p class="resource-card__status-message">Loading resource...</p>
+  </div>
+  <div v-else-if="apiError" class="resource-card__status" role="alert">
+    <p class="resource-card__status-message resource-card__status-message--error">
+      {{ errorMessage }}
+    </p>
+    <div class="resource-card__status-actions">
+      <button type="button" class="button" @click="loadResource(cardResource.id)">Retry</button>
+      <button type="button" class="button button--secondary" @click="apiError = false">
+        Back to list
+      </button>
+    </div>
+  </div>
+  <div v-else class="card"  @click="loadResource(cardResource.id)">
+    <img :src="cardResource.image" :alt="cardResource.title" class="card__image" />
     <div class="card__content">
       <div class="card__header">
-        <p class="card__title line-clamp-1">{{ resource.title }}</p>
+        <p class="card__title line-clamp-1">{{ cardResource.title }}</p>
       </div>
-      <p class="card__description line-clamp-3">{{ resource.description }}</p>
+      <p class="card__description line-clamp-3">{{ cardResource.description }}</p>
       <div class="card__progress">
-        <div class="card__progress-bar" :style="{ width: `${resource.progress}%` }"></div>
+        <div class="card__progress-bar" :style="{ width: `${cardResource.progress}%` }"></div>
       </div>
       <div class="card__footer">
         <ul class="card__badges">
-          <li class="card__badge has-background-blue has-text-white">{{ resource.type }}</li>
-          <li v-for="tag in resource.tags" :key="tag" class="card__badge has-background-grey has-text-dark">
+          <li class="card__badge has-background-blue has-text-white">{{ cardResource.type }}</li>
+          <li v-for="tag in cardResource.tags" :key="tag" class="card__badge has-background-grey has-text-dark">
             {{ tag }}
           </li>
         </ul>
-        <span class="card__badge has-background-grey has-text-dark">{{ resource.progress }}%</span>
+        <span class="card__badge has-background-grey has-text-dark">{{ cardResource.progress }}%</span>
       </div>
     </div>
   </div>
-  <DialogModal v-if="showDetail" @close="showDetail = false">
+  <DialogModal v-if="showDetail" @close="!isSubmitting && (showDetail = false)">
     <template #header>
-      {{ resource.title }}
+      {{ cardResource.title }}
     </template>
     <template #default>
-      <ResourceForm :resource="resource" @save:resource="handleSave" @delete:resource="handleDelete" />
+      <ResourceForm :resource="cardResource" @save:resource="handleSave" @delete:resource="handleDelete"  @submitting="isSubmitting = $event"/>
     </template>
   </DialogModal>
 </template>
 
 <style scoped>
+
+/* Let's apply some dignity to the loading and error messages */
+.resource-card__status {
+  display: flex;
+  min-height: 148px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 24px;
+  color: var(--text-dark);
+  text-align: center;
+  background-color: var(--white);
+  border: 1px solid var(--surface-accent-strong);
+  border-radius: 10px;
+  box-shadow: 0 3px 12px var(--shadow);
+}
+
+.resource-card__status-message {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.resource-card__status-message--error {
+  color: var(--color-danger);
+  font-weight: 600;
+}
+
+.resource-card__status-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
 /* Card: clickable card with image on the left and content on the right */
 .card {
   display: grid;

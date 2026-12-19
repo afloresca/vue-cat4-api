@@ -5,7 +5,6 @@ import ResourceList from '@/components/ResourceList.vue';
 import SearchBox from '@/components/SearchBox.vue';
 import DialogModal from '@/components/DialogModal.vue';
 import ResourceForm from '@/components/ResourceForm.vue';
-import resourcesData from '@/data/resources.json';
 
 function createUUID() {
   return window.crypto.randomUUID();
@@ -34,6 +33,7 @@ export default {
         minProgress: 0,
       },
       isFormVisible: false,
+      isSubmitting: false, // Track the submission state of the form
     };
   },
   computed: {
@@ -95,13 +95,24 @@ export default {
     },
   },
   methods: {
-    getAllResources() {
+
+    async getAllResources() {
       this.isLoading = true;
-      this.resources = resourcesData.map((resource) => ({
-        ...resource,
-        learningNotes: (resource.learningNotes || []).map((note) => ({ ...note })),
-      }));
-      this.isLoading = false;
+      try {
+        const response = await fetch('http://localhost:3000/resources');
+        if (!response.ok) {
+          throw new Error(`HTTP error! status: ${response.status}`);
+        }
+        const resourcesData = await response.json();
+        this.resources = resourcesData.map((resource) => ({
+          ...resource,
+          learningNotes: (resource.learningNotes || []).map((note) => ({ ...note })),
+        }));
+      } catch (error) {
+        console.error('Failed to fetch resources, check the server, check your code or go to gym, I really don\'t care, anyway, this is the error: ', error);
+      } finally {
+        this.isLoading = false;
+      }
     },
     resetFilters() {
       this.filters = {
@@ -120,7 +131,7 @@ export default {
       const now = new Date().toISOString();
       const resource = {
         ...resourceData,
-        id: createUUID(),
+     //   id: createUUID(), we don't need that anymore
         createdAt: resourceData.createdAt || now,
         learningNotes: (resourceData.learningNotes || []).map((note) => ({
           ...note,
@@ -132,12 +143,12 @@ export default {
       this.resources = [resource, ...this.resources];
       this.setFormVisible(false);
     },
+
     updateResource(updatedResource) {
       this.resources = this.resources.map((resource) => {
         if (resource.id !== updatedResource.id) {
           return resource;
         }
-
         return {
           ...resource,
           ...updatedResource,
@@ -175,12 +186,12 @@ export default {
     <ResourceList v-else class="main-grid__resource-list" :resource-list="resourcesFiltered"
       @delete:resource="deleteResource" @update:resource="updateResource" />
   </main>
-  <DialogModal v-if="isFormVisible" @close="setFormVisible(false)">
+  <DialogModal v-if="isFormVisible" @close="!isSubmitting && setFormVisible(false)">
     <template #header>
       New Resource
     </template>
     <template #default>
-      <ResourceForm @save:resource="addNewResource($event)" />
+      <ResourceForm @save:resource="addNewResource($event)"  @submitting="isSubmitting = $event" />
     </template>
   </DialogModal>
 </template>
