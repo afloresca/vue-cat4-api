@@ -12,7 +12,7 @@ export default {
       default: null,
     },
   },
-  // Emitting events for resource actions and submission state
+  // better tell everyone that this form is submitting, so they can act accordingly, if they want to
   emits: ['save:resource', 'delete:resource', 'submitting'],
   data() {
     return {
@@ -32,6 +32,9 @@ export default {
     },
   },
   methods: {
+  /*  delay(ms) { //To test delays
+      return new Promise(resolve => setTimeout(resolve, ms));
+    }, */
     setSubmitting(isSubmitting) {
       this.isSubmitting = isSubmitting;
       this.$emit('submitting', isSubmitting);
@@ -85,6 +88,7 @@ export default {
     async updateServerResource(resource) {
       try {
         this.setSubmitting(true);
+        // await this.delay(5000); //Simulate a delay for testing
         const response = await fetch(`http://localhost:3000/resources/${resource.id}`, {
           method: 'PUT',
           headers: {
@@ -250,6 +254,20 @@ export default {
       </div>
     </form>
     <p v-if="formError" class="resource-form__error">{{ formError }}</p>
+    <!--CSS for loading animation based on #7 Loading from https://dev.to/webdeasy/25-awesome-loading-animations-where-you-like-to-wait-1b5f?url=https://dev.to/webdeasy/25-awesome-loading-animations-where-you-like-to-wait-1b5f
+  credits to "dissimulate" https://codepen.io/dissimulate-->
+    <div v-if="isSubmitting" class="loading-overlay" role="status" aria-label="Updating">
+      <div id="load" aria-hidden="true">
+        <div>G</div>
+        <div>N</div>
+        <div>I</div>
+        <div>T</div>
+        <div>A</div>
+        <div>D</div>
+        <div>P</div>
+        <div>U</div>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -360,6 +378,190 @@ export default {
 
   .resource-form__group--full {
     grid-column: auto;
+  }
+}
+
+/* CSS for loading animation based on #7 Loading from https://dev.to/webdeasy/25-awesome-loading-animations-where-you-like-to-wait-1b5f?url=https://dev.to/webdeasy/25-awesome-loading-animations-where-you-like-to-wait-1b5f
+  credits to "dissimulate" https://codepen.io/dissimulate */
+  
+.loading-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1001;
+  display: grid;
+  place-items: center;
+  background: rgb(255 255 255 / 75%);
+}
+
+#load {
+  position: relative;
+  width: min(600px, 90vw);
+  height: 36px;
+}
+
+#load div {
+  position:absolute;
+  width:20px;
+  height:36px;
+  opacity:0;
+  font-family:Helvetica, Arial, sans-serif;
+  animation:move 2s linear infinite;
+  -o-animation:move 2s linear infinite;
+  -moz-animation:move 2s linear infinite;
+  -webkit-animation:move 2s linear infinite;
+  transform:rotate(180deg);
+  -o-transform:rotate(180deg);
+  -moz-transform:rotate(180deg);
+  -webkit-transform:rotate(180deg);
+  color: var(--color-danger);
+}
+
+#load div:nth-child(2) {
+  animation-delay:0.2s;
+  -o-animation-delay:0.2s;
+  -moz-animation-delay:0.2s;
+  -webkit-animation-delay:0.2s;
+}
+#load div:nth-child(3) {
+  animation-delay:0.4s;
+  -o-animation-delay:0.4s;
+  -webkit-animation-delay:0.4s;
+  -webkit-animation-delay:0.4s;
+}
+#load div:nth-child(4) {
+  animation-delay:0.6s;
+  -o-animation-delay:0.6s;
+  -moz-animation-delay:0.6s;
+  -webkit-animation-delay:0.6s;
+}
+#load div:nth-child(5) {
+  animation-delay:0.8s;
+  -o-animation-delay:0.8s;
+  -moz-animation-delay:0.8s;
+  -webkit-animation-delay:0.8s;
+}
+#load div:nth-child(6) {
+  animation-delay:1s;
+  -o-animation-delay:1s;
+  -moz-animation-delay:1s;
+  -webkit-animation-delay:1s;
+}
+#load div:nth-child(7) {
+  animation-delay:1.2s;
+  -o-animation-delay:1.2s;
+  -moz-animation-delay:1.2s;
+  -webkit-animation-delay:1.2s;
+}
+#load div:nth-child(8) {
+  animation-delay:1.4s;
+  -o-animation-delay:1.4s;
+  -moz-animation-delay:1.4s;
+  -webkit-animation-delay:1.4s;
+}
+
+@keyframes move {
+  0% {
+    left:0;
+    opacity:0;
+  }
+  35% {
+    left: 41%; 
+    -moz-transform:rotate(0deg);
+    -webkit-transform:rotate(0deg);
+    -o-transform:rotate(0deg);
+    transform:rotate(0deg);
+    opacity:1;
+  }
+  65% {
+    left:59%; 
+    -moz-transform:rotate(0deg); 
+    -webkit-transform:rotate(0deg); 
+    -o-transform:rotate(0deg);
+    transform:rotate(0deg); 
+    opacity:1;
+  }
+  100% {
+    left:100%; 
+    -moz-transform:rotate(-180deg); 
+    -webkit-transform:rotate(-180deg); 
+    -o-transform:rotate(-180deg); 
+    transform:rotate(-180deg);
+    opacity:0;
+  }
+}
+
+@-moz-keyframes move {
+  0% {
+    left:0; 
+    opacity:0;
+  }
+  35% {
+    left:41%; 
+    -moz-transform:rotate(0deg); 
+    transform:rotate(0deg);
+    opacity:1;
+  }
+  65% {
+    left:59%; 
+    -moz-transform:rotate(0deg); 
+    transform:rotate(0deg);
+    opacity:1;
+  }
+  100% {
+    left:100%; 
+    -moz-transform:rotate(-180deg); 
+    transform:rotate(-180deg);
+    opacity:0;
+  }
+}
+
+@-webkit-keyframes move {
+  0% {
+    left:0; 
+    opacity:0;
+  }
+  35% {
+    left:41%; 
+    -webkit-transform:rotate(0deg); 
+    transform:rotate(0deg); 
+    opacity:1;
+  }
+  65% {
+    left:59%; 
+    -webkit-transform:rotate(0deg); 
+    transform:rotate(0deg); 
+    opacity:1;
+  }
+  100% {
+    left:100%;
+    -webkit-transform:rotate(-180deg); 
+    transform:rotate(-180deg); 
+    opacity:0;
+  }
+}
+
+@-o-keyframes move {
+  0% {
+    left:0; 
+    opacity:0;
+  }
+  35% {
+    left:41%; 
+    -o-transform:rotate(0deg); 
+    transform:rotate(0deg); 
+    opacity:1;
+  }
+  65% {
+    left:59%; 
+    -o-transform:rotate(0deg); 
+    transform:rotate(0deg); 
+    opacity:1;
+  }
+  100% {
+    left:100%; 
+    -o-transform:rotate(-180deg); 
+    transform:rotate(-180deg); 
+    opacity:0;
   }
 }
 </style>

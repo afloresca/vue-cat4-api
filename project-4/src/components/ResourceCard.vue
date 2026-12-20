@@ -38,7 +38,7 @@ export default {
     // Fetch a single resource by its ID from the server
     async fetchResourceById(resourceId) {
       try{
-        this.isLoading = true;        
+        this.isLoading = true;    
         const response = await fetch(`http://localhost:3000/resources/${resourceId}`);
         if (!response.ok) {
           throw new Error(`HTTP error! status: ${response.status}`);
@@ -72,7 +72,8 @@ export default {
 
 <template>
   <!-- Let's show loading, error, or the resource card 
-       resource card css class will be give some style-->
+       resource card css class will be give some style
+       if the server is not very fast isLoading will tell the user that is loading the resource -->
   <div v-if="isLoading" class="resource-card__status" role="status">
     <p class="resource-card__status-message">Loading resource...</p>
   </div>
