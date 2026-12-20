@@ -1,192 +1,180 @@
-<script>
+<script setup>
+import { ref, computed } from 'vue';
 import NoteList from '@/components/NoteList.vue';
 
-export default {
-  name: 'ResourceForm',
-  components: {
-    NoteList,
+const props = defineProps({
+  resource: {
+    type: Object,
+    default: null,
   },
-  props: {
-    resource: {
-      type: Object,
-      default: null,
-    },
-  },
-  // better tell everyone that this form is submitting, so they can act accordingly, if they want to
-  emits: ['save:resource', 'delete:resource', 'submitting'],
-  data() {
-    return {
-      resourceForm: {
-        ...(this.resource || {}),
-        progress: this.resource?.progress ?? 0,
-        learningNotes: [...(this.resource?.learningNotes ?? [])], //cloning learning notes
-      },
-      tagsText: (this.resource?.tags || []).join(', '),
-      formError: '',
-      isSubmitting: false,
-    };
-  },
-  computed: {
-    isNew() {
-      return !this.resource?.id;
-    },
-  },
-  methods: {
-  /*  delay(ms) { //To test delays
-      return new Promise(resolve => setTimeout(resolve, ms));
-    }, */
-    setSubmitting(isSubmitting) {
-      this.isSubmitting = isSubmitting;
-      this.$emit('submitting', isSubmitting);
-    },
-    async createOrUpdateServerResource(resource) {
-      if (!this.isNew) {
-        return this.updateServerResource(resource);
-      } else {
-        return this.createServerResource(resource);
-      } 
-    },
-    async deleteServerResource(resourceId) {
-      let errorOccurred = false;
-      try {
-        this.setSubmitting(true);
-        const response = await fetch(`http://localhost:3000/resources/${resourceId}`, {
-          method: 'DELETE',
-        });
-        if (!response.ok) {
-          throw new Error(`HTTP error! status: ${response.status}`);
-        }
-      } catch (error) {
-        console.error('Failed to delete resource on server: ', error);
-        errorOccurred = true;
-      }
-      this.setSubmitting(false);
-      return !errorOccurred;
-    },
-    async createServerResource(resource) {
-      try {
-        this.setSubmitting(true);
-        const response = await fetch(`http://localhost:3000/resources`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify(resource),
-        });
-        if (!response.ok) {
-          throw new Error(`HTTP error! status: ${response.status}`);
-        }
-        const data = await response.json();
-        return data;
-      } catch (error) {
-        console.error('Failed to create resource on server: ', error);
-        return {};
-      } finally {
-        this.setSubmitting(false);
-      }
-    },
-    async updateServerResource(resource) {
-      try {
-        this.setSubmitting(true);
-        // await this.delay(5000); //Simulate a delay for testing
-        const response = await fetch(`http://localhost:3000/resources/${resource.id}`, {
-          method: 'PUT',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify(resource),
-        });
-        if (!response.ok) {
-          throw new Error(`HTTP error! status: ${response.status}`);
-        }
-        const data = await response.json();
-        return data;
+});
 
-      } catch (error) {
-        console.error('Failed to update resource on server: ', error);
-        return {};
-      } finally {
-        this.setSubmitting(false);
-      }
-    },
-    saveResource() {
-      const errorMessage = this.validateResource();
-      if (errorMessage) {
-        this.formError = errorMessage;
+const emit = defineEmits(['save:resource', 'delete:resource', 'submitting']);
+const resourceForm = ref({
+  ...(props.resource || {}),
+  progress: props.resource?.progress ?? 0,
+  learningNotes: [...(props.resource?.learningNotes ?? [])], //cloning learning notes
+});
+
+const tagsText = ref((props.resource?.tags || []).join(', '));
+const formError = ref('');
+const isSubmitting = ref(false);
+const isNew = computed(() => !props.resource?.id);
+
+function setSubmitting(submitting) {
+  isSubmitting.value = submitting;
+  emit('submitting', submitting);
+};
+
+async function createOrUpdateServerResource(resource) {
+  if (!isNew.value) {
+    return updateServerResource(resource);
+  } else {
+    return createServerResource(resource);
+  } 
+};
+
+async function deleteServerResource(resourceId) {
+  let errorOccurred = false;
+  try {
+    setSubmitting(true);
+    const response = await fetch(`http://localhost:3000/resources/${resourceId}`, {
+      method: 'DELETE',
+    });
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`);
+    }
+  } catch (error) {
+    console.error('Failed to delete resource on server: ', error);
+    errorOccurred = true;
+  }
+  setSubmitting(false);
+  return !errorOccurred;
+}
+async function createServerResource(resource) {
+  try {
+    setSubmitting(true);
+    const response = await fetch(`http://localhost:3000/resources`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(resource),
+    });
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`);
+    }
+    const data = await response.json();
+    return data;
+  } catch (error) {
+    console.error('Failed to create resource on server: ', error);
+    return {};
+  } finally {
+    setSubmitting(false);
+  }
+}
+async function updateServerResource(resource) {
+  try {
+    setSubmitting(true);
+    // await delay(5000); //Simulate a delay for testing
+    const response = await fetch(`http://localhost:3000/resources/${resource.id}`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(resource),
+    });
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`);
+    }
+    const data = await response.json();
+    return data;
+
+  } catch (error) {
+    console.error('Failed to update resource on server: ', error);
+    return {};
+  } finally {
+    setSubmitting(false);
+  }
+};
+
+function saveResource() {
+  const errorMessage = validateResource();
+  if (errorMessage) {
+    formError.value = errorMessage;
+    return;
+  }
+
+  formError.value = '';
+  const payload = {
+    ...resourceForm.value,
+    tags: tagsText.value
+      .split(',')
+      .map((tag) => tag.trim())
+      .filter(Boolean),
+    progress: Number(resourceForm.value.progress),
+  };
+
+  payload.learningNotes = resourceForm.value.learningNotes.map((note) => ({
+    ...note,
+    content: note.content,
+  }));
+
+  //now let's insert or update the resource on the server if it has an ID
+  createOrUpdateServerResource(payload)
+    .then(data => {
+      if (data && data.id) {
+            emit('save:resource', data);
+      } else {
+        formError.value = 'Failed to insert/update resource on server.';
         return;
       }
-
-      this.formError = '';
-      const payload = {
-        ...this.resourceForm,
-        tags: this.tagsText
-          .split(',')
-          .map((tag) => tag.trim())
-          .filter(Boolean),
-        progress: Number(this.resourceForm.progress),
-      };
-
-      payload.learningNotes = this.resourceForm.learningNotes.map((note) => ({
-        ...note,
-        content: note.content,
-      }));
-
-      //now let's insert or update the resource on the server if it has an ID
-      this.createOrUpdateServerResource(payload)
-        .then(data => {
-          if (data && data.id) {
-                this.$emit('save:resource', data);
-          } else {
-            this.formError = 'Failed to insert/update resource on server.';
-            return;
-          }
-        });
-    },
-    addNote(content) {
-      this.resourceForm.learningNotes.push({ content });
-    },
-    deleteNote(noteId) {
-      this.resourceForm.learningNotes = this.resourceForm.learningNotes.filter((note) => note.id !== noteId);
-    },
-    deleteResource() {
-      if (!this.isNew){
-        this.deleteServerResource(this.resource.id)
-        .then(success => {
-          if (success) {
-             this.$emit('delete:resource', this.resource.id);     // Resource deleted successfully, no action needed
-          } else {
-            this.formError = 'Failed to delete resource on server.';
-            return;
-          }
-        });
+    });
+};
+function addNote(content) {
+  resourceForm.value.learningNotes.push({ content });
+};
+function deleteNote(noteId) {
+  resourceForm.value.learningNotes = resourceForm.value.learningNotes.filter((note) => note.id !== noteId);
+};
+function deleteResource() {
+  if (!isNew.value){
+    deleteServerResource(props.resource.id)
+    .then(success => {
+      if (success) {
+          emit('delete:resource', props.resource.id);     // Resource deleted successfully, no action needed
+      } else {
+        formError.value = 'Failed to delete resource on server.';
+        return;
       }
-    },
-    validateResource() {
-      const errors = [];
-      const title = (this.resourceForm.title || '').trim();
-      const image = (this.resourceForm.image || '').trim();
-      const description = (this.resourceForm.description || '').trim();
-      const type = (this.resourceForm.type || '').trim();
-      const url = (this.resourceForm.url || '').trim();
+    });
+  }
+};
+function validateResource() {
+  const errors = [];
+  const title = (resourceForm.value.title || '').trim();
+  const image = (resourceForm.value.image || '').trim();
+  const description = (resourceForm.value.description || '').trim();
+  const type = (resourceForm.value.type || '').trim();
+  const url = (resourceForm.value.url || '').trim();
 
-      if (!title) errors.push('title');
-      if (!image || !this.isValidUrl(image)) errors.push('image url');
-      if (!description) errors.push('description');
-      if (!type) errors.push('type');
-      if (!url || !this.isValidUrl(url)) errors.push('resource url');
+  if (!title) errors.push('title');
+  if (!image || !isValidUrl(image)) errors.push('image url');
+  if (!description) errors.push('description');
+  if (!type) errors.push('type');
+  if (!url || !isValidUrl(url)) errors.push('resource url');
 
-      if (errors.length === 0) return '';
-      return `Check required fields and format: ${errors.join(', ')}.`;
-    },
-    isValidUrl(value) {
-      try {
-        const url = new URL(value);
-        return url.protocol === 'http:' || url.protocol === 'https:';
-      } catch {
-        return false;
-      }
-    },
-  },
+  if (errors.length === 0) return '';
+  return `Check required fields and format: ${errors.join(', ')}.`;
+};
+
+function isValidUrl(value) {
+  try {
+    const url = new URL(value);
+    return url.protocol === 'http:' || url.protocol === 'https:';
+  } catch {
+    return false;
+  }
 };
 </script>
 

@@ -1,14 +1,11 @@
-<script>
-export default {
-  name: 'SearchBox',
-  props: {
-    modelValue: {
-      type: String,
-      default: '',
-    },
+<script setup>
+const props = defineProps({
+  modelValue: {
+    type: String,
+    default: '',
   },
-  emits: ['update:modelValue'],
-};
+});
+
 </script>
 
 <template>

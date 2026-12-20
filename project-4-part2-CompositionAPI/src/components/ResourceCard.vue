@@ -1,73 +1,68 @@
-<script>
+<script setup>
+import { ref } from 'vue';
 import ResourceForm from '@/components/ResourceForm.vue';
 import DialogModal from '@/components/DialogModal.vue';
 
-export default {
-  name: 'ResourceCard',
-  components: {
-    ResourceForm,
-    DialogModal,
+
+const props = defineProps({
+  resource: {
+    type: Object,
+    required: true,
   },
-  props: {
-    resource: {
-      type: Object,
-      required: true,
-    },
-  },
-  emits: ['update:resource', 'delete:resource'],
-  data() {
-    return {
-      showDetail: false,
-      isLoading: false,
-      apiError: false,
-      errorMessage: '',
-      cardResource: { ...this.resource },
-      isSubmitting: false,
-    };
-  },
-  methods: {
-    handleSave(updatedResource) {
-      this.cardResource = { ...updatedResource };
-      this.$emit('update:resource', updatedResource);
-      this.showDetail = false;
-    },
-    handleDelete(resourceId) {
-      this.$emit('delete:resource', resourceId);
-      this.showDetail = false;
-    },
-    // Fetch a single resource by its ID from the server
-    async fetchResourceById(resourceId) {
-      try{
-        this.isLoading = true;    
-        const response = await fetch(`http://localhost:3000/resources/${resourceId}`);
-        if (!response.ok) {
-          throw new Error(`HTTP error! status: ${response.status}`);
-        }
-        const resource = await response.json();
-        return {
-          ...resource
-        };
-      } catch (error) {
-        this.errorMessage = 'Failed to fetch resource by ID';
-        this.apiError = true;
-        this.isLoading = false;
-        console.error('Failed to fetch resource by ID, check the server, check your code or go to gym, I really don\'t care, anyway, this is the error: ', error);
-      } finally {
-        this.isLoading = false;
-      }
-    },
-    loadResource(resourceId) {
-      this.showDetail = false;
-      this.apiError = false;
-      this.fetchResourceById(resourceId).then(resource => {
-        if (resource) {
-          this.cardResource = resource;
-          this.showDetail = true;
-        }
-      });
-    }
-  },
+});
+
+const showDetail = ref(false);
+const isLoading = ref(false);
+const apiError = ref(false);
+const errorMessage = ref('');
+const cardResource = ref({ ...props.resource });
+const isSubmitting = ref(false);
+
+
+const emit = defineEmits(['update:resource', 'delete:resource']);
+
+function handleSave(updatedResource) {
+  cardResource.value = { ...updatedResource };
+  emit('update:resource', updatedResource);
+  showDetail.value = false;
 };
+function handleDelete(resourceId) {
+  emit('delete:resource', resourceId);
+  showDetail.value = false;
+};
+
+// Fetch a single resource by its ID from the server
+async function fetchResourceById(resourceId) {
+  try{
+    isLoading.value = true;    
+    const response = await fetch(`http://localhost:3000/resources/${resourceId}`);
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`);
+    }
+    const resource = await response.json();
+    return {
+      ...resource
+    };
+  } catch (error) {
+    errorMessage.value = 'Failed to fetch resource by ID';
+    apiError.value = true;
+    isLoading.value = false;
+    console.error('Failed to fetch resource by ID, check the server, check your code or go to gym, I really don\'t care, anyway, this is the error: ', error);
+  } finally {
+    isLoading.value = false;
+  }
+};
+  
+function loadResource(resourceId) {
+  showDetail.value = false;
+  apiError.value = false;
+  fetchResourceById(resourceId).then(resource => {
+    if (resource) {
+      cardResource.value = resource;
+      showDetail.value = true;
+    }
+  });
+}
 </script>
 
 <template>
@@ -82,7 +77,7 @@ export default {
       {{ errorMessage }}
     </p>
     <div class="resource-card__status-actions">
-      <button type="button" class="button" @click="loadResource(cardResource.id)">Retry</button>
+      <button type="button" class="button" @click="loadResource(cardResource.value.id)">Retry</button>
       <button type="button" class="button button--secondary" @click="apiError = false">
         Back to list
       </button>

@@ -1,24 +1,19 @@
-<script>
+<script setup>
 import ResourceCard from '@/components/ResourceCard.vue';
 
-export default {
-  name: 'ResourceList',
-  components: {
-    ResourceCard,
+const props = defineProps({
+  resourceList: {
+    type: Array,
+    required: true,
   },
-  props: {
-    resourceList: {
-      type: Array,
-      required: true,
-    },
-  },
-  emits: ['update:resource', 'delete:resource']
-};
+});
+
 </script>
 
 <template>
   <ul class="resource-list">
-    <li v-for="resource in resourceList" :key="resource.id">
+    <!-- remember props is an object, so we access resourceList via props.resourceList -->
+    <li v-for="resource in props.resourceList" :key="resource.id">
       <ResourceCard :resource="resource" @update:resource="$emit('update:resource', $event)"
         @delete:resource="$emit('delete:resource', $event)" />
     </li>

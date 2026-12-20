@@ -1,7 +1,6 @@
-<script>
-export default {
-  name: 'FilterBar',
-  props: {
+<script setup>
+
+const props = defineProps({
     modelValue: {
       type: Object,
       required: true,
@@ -10,37 +9,34 @@ export default {
       type: Array,
       required: true,
     },
-  },
-  emits: ['update:modelValue'],
-  data() {
-    return {
-      typeOptions: [
-        { value: 'video', label: 'Video' },
-        { value: 'article', label: 'Article' },
-        { value: 'course', label: 'Course' },
-        { value: 'book', label: 'Book' },
-        { value: 'documentation', label: 'Documentation' },
-      ],
-      sortByOptions: [
+  });
+
+const typeOptions = [
+  { value: 'video', label: 'Video' },
+  { value: 'article', label: 'Article' },
+  { value: 'course', label: 'Course' },
+  { value: 'book', label: 'Book' },
+  { value: 'documentation', label: 'Documentation' },
+];
+const sortByOptions = [
         { value: 'alphabetical', label: 'Alphabetical' },
         { value: 'createdAt', label: 'Created date' },
         { value: 'progress', label: 'Progress' },
-      ],
-      orderByOptions: [
+      ];
+const orderByOptions = [
         { value: 'ascending', label: 'Ascending' },
         { value: 'descending', label: 'Descending' },
-      ],
-    };
-  },
-  methods: {
-    updateFilter(field, value) {
-      this.$emit('update:modelValue', {
-        ...this.modelValue,
-        [field]: value,
-      });
-    },
-  },
-};
+      ];
+
+// instead of using $emit in the template, we can define a function to handle updates
+// it will make the change to composition API style easier to manage
+const emit = defineEmits(['update:modelValue']);
+function updateFilter(field, value) {
+  emit('update:modelValue', {
+    ...props.modelValue,
+    [field]: value,
+  });
+}
 </script>
 
 <template>

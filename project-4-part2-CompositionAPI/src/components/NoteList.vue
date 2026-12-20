@@ -1,31 +1,28 @@
-<script>
-export default {
-  name: 'NoteList',
-  props: {
+<script setup>
+import { ref } from 'vue';
+const props = defineProps({
     notes: {
       type: Array,
       required: true,
     },
-  },
-  emits: ['add:note', 'delete:note'],
-  data() {
-    return {
-      newNoteContent: '',
-    };
-  },
-  methods: {
-    addNote() {
-      const content = this.newNoteContent.trim();
-      if (!content) return;
+});
 
-      this.$emit('add:note', content);
-      this.newNoteContent = '';
-    },
-    deleteNote(note) {
-      this.$emit('delete:note', note.id);
-    },
-  },
-};
+const newNoteContent = ref('');
+
+// Define emits for adding and deleting notes instead of using $emit
+//https://vuejs.org/guide/components/events.html
+const emit = defineEmits(['add:note', 'delete:note']);
+function addNote() {
+  const content = newNoteContent.value.trim();
+  if (!content) return;
+
+  emit('add:note', content);
+  newNoteContent.value = '';
+}
+
+function deleteNote(note) {
+  emit('delete:note', note.id);
+}
 </script>
 
 <template>

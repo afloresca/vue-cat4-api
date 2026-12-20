@@ -1,22 +1,18 @@
-<script>
-export default {
-  name: 'DialogModal',
-  emits: ['close'],
-  methods: {
-    close() {
-      this.$emit('close');
-    },
-  },
-};
+<script setup>
+ defineEmits(['close']);  
+ /*we need to declare this because although we are not using event functions, because, if we don't, 
+   Vue will warn us with; "..were passed to component but could not be automatically inherited because component renders fragment or text root nodes. If the listener is intended to be a component custom event listener only, declare it using the "emits" optio"
+  This is because we are using a Teleport to the document body.
+*/
 </script>
 
 <template>
   <teleport to="body">
-    <div class="modal" @click.self="close">
+    <div class="modal" @click.self="$emit('close')">
       <div class="modal__content">
         <header class="modal__header">
           <slot name="header"></slot>
-          <button class="modal__close" @click="close">×</button>
+          <button class="modal__close" @click="$emit('close')">×</button>
         </header>
         <main class="modal__body">
           <slot name="default"></slot>

@@ -1,12 +1,8 @@
-<script>
-export default {
-  name: 'MainHeader',
-  data() {
-    return {
-      name: 'Your Name',
-    };
-  },
-};
+<script setup>
+import { ref } from 'vue';
+
+const name = ref('A. César Flores Carrera');
+
 </script>
 
 <template>

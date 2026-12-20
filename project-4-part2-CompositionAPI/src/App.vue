@@ -1,4 +1,11 @@
-<script>
+<!-- App.vue Composition API version, using ref and computed for state management
+  Also, I removed the use of `this` references to {whatever}.value throughout the code 
+  all data() props are now managed using ref and computed.
+  and methods are now defined as standalone functions without `this` context.
+-->
+
+<script setup>
+import { ref, onMounted, computed } from 'vue';
 import MainHeader from '@/components/MainHeader.vue';
 import FilterBar from '@/components/FilterBar.vue';
 import ResourceList from '@/components/ResourceList.vue';
@@ -10,41 +17,27 @@ function createUUID() {
   return window.crypto.randomUUID();
 }
 
-export default {
-  name: 'App',
-  components: {
-    MainHeader,
-    FilterBar,
-    ResourceList,
-    SearchBox,
-    DialogModal,
-    ResourceForm,
-  },
-  data() {
-    return {
-      resources: [],
-      isLoading: false,
-      filters: {
-        searchText: '',
-        sortBy: 'alphabetical',
-        orderBy: 'ascending',
-        type: '',
-        tag: '',
-        minProgress: 0,
-      },
-      isFormVisible: false,
-      isSubmitting: false, // Track the submission state of the form
-    };
-  },
-  computed: {
-    allTags() {
-      const tags = this.resources.flatMap((resource) => resource.tags || []);
-      return [...new Set(tags)];
-    },
-    resourcesFiltered() {
-      let filtered = [...this.resources];
-      const searchText = (this.filters.searchText || '').toLowerCase();
-      const minProgress = Number(this.filters.minProgress || 0);
+const resources = ref([]);
+const isLoading = ref(false);
+const filters = ref({
+  searchText: '',
+  sortBy: 'alphabetical',
+  orderBy: 'ascending',
+  type: '',
+  tag: '',
+  minProgress: 0,
+});
+const isFormVisible = ref(false);
+const isSubmitting = ref(false); // Track the submission state of the form
+const allTags = computed(() => {
+  const tags = resources.value.flatMap((resource) => resource.tags || []);
+  return [...new Set(tags)];
+});
+
+const resourcesFiltered = computed(() => {
+  let filtered = [...resources.value];
+  const searchText = (filters.value.searchText || '').toLowerCase();
+  const minProgress = Number(filters.value.minProgress || 0);
 
       if (searchText) {
         filtered = filtered.filter((resource) => {
@@ -62,20 +55,20 @@ export default {
         });
       }
 
-      if (this.filters.type) {
-        filtered = filtered.filter((resource) => resource.type === this.filters.type);
+      if (filters.value.type) {
+        filtered = filtered.filter((resource) => resource.type === filters.value.type);
       }
 
-      if (this.filters.tag) {
-        filtered = filtered.filter((resource) => (resource.tags || []).includes(this.filters.tag));
+      if (filters.value.tag) {
+        filtered = filtered.filter((resource) => (resource.tags || []).includes(filters.value.tag));
       }
 
       if (minProgress) {
         filtered = filtered.filter((resource) => Number(resource.progress || 0) >= minProgress);
       }
 
-      const sortBy = this.filters.sortBy;
-      const order = this.filters.orderBy;
+      const sortBy = filters.value.sortBy;
+      const order = filters.value.orderBy;
 
       filtered.sort((a, b) => {
         let comparison = 0;
@@ -92,60 +85,60 @@ export default {
       });
 
       return filtered;
-    },
-  },
-  methods: {
+});
 
-    async getAllResources() {
-      this.isLoading = true;
-      try {
-        const response = await fetch('http://localhost:3000/resources');
-        if (!response.ok) {
-          throw new Error(`HTTP error! status: ${response.status}`);
-        }
-        const resourcesData = await response.json();
-        this.resources = resourcesData.map((resource) => ({
-          ...resource,
-          learningNotes: (resource.learningNotes || []).map((note) => ({ ...note })),
-        }));
-      } catch (error) {
-        console.error('Failed to fetch resources, check the server, check your code or go to gym, I really don\'t care, anyway, this is the error: ', error);
-      } finally {
-        this.isLoading = false;
-      }
-    },
-    resetFilters() {
-      this.filters = {
-        searchText: '',
-        sortBy: 'alphabetical',
-        orderBy: 'ascending',
-        type: '',
-        tag: '',
-        minProgress: 0,
-      };
-    },
-    setFormVisible(visible) {
-      this.isFormVisible = visible;
-    },
-    addNewResource(resourceData) {
-      const now = new Date().toISOString();
-      const resource = {
-        ...resourceData,
-     //   id: createUUID(), we don't need that anymore
-        createdAt: resourceData.createdAt || now,
-        learningNotes: (resourceData.learningNotes || []).map((note) => ({
-          ...note,
-          id: note.id || createUUID(),
-          createdAt: note.createdAt || now,
-        })),
-      };
+function resetFilters() {
+  filters.value = {
+    searchText: '',
+    sortBy: 'alphabetical',
+    orderBy: 'ascending',
+    type: '',
+    tag: '',
+    minProgress: 0,
+  };
+}
 
-      this.resources = [resource, ...this.resources];
-      this.setFormVisible(false);
-    },
+function setFormVisible(visible) {
+  isFormVisible.value = visible;
+}
 
-    updateResource(updatedResource) {
-      this.resources = this.resources.map((resource) => {
+function addNewResource(resourceData) {
+  const now = new Date().toISOString();
+  const resource = {
+    ...resourceData,
+ //   id: createUUID(), we don't need that anymore
+    createdAt: resourceData.createdAt || now,
+    learningNotes: (resourceData.learningNotes || []).map((note) => ({
+      ...note,
+      id: note.id || createUUID(),
+      createdAt: note.createdAt || now,
+    })),
+  };
+
+  resources.value = [resource, ...resources.value];
+}
+
+async function getAllResources() {
+  isLoading.value = true;
+  try {
+    const response = await fetch('http://localhost:3000/resources');
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`);
+    }
+    const resourcesData = await response.json();
+    resources.value = resourcesData.map((resource) => ({
+      ...resource,
+      learningNotes: (resource.learningNotes || []).map((note) => ({ ...note })),
+    }));
+  } catch (error) {
+    console.error('Failed to fetch resources, check the server, check your code or go to gym, I really don\'t care, anyway, this is the error: ', error);
+  } finally {
+    isLoading.value = false;
+  }
+}
+
+function updateResource(updatedResource) {
+      resources.value = resources.value.map((resource) => {
         if (resource.id !== updatedResource.id) {
           return resource;
         }
@@ -160,15 +153,16 @@ export default {
           })),
         };
       });
-    },
-    deleteResource(resourceId) {
-      this.resources = this.resources.filter((resource) => resource.id !== resourceId);
-    },
-  },
-  mounted() {
-    this.getAllResources();
-  },
-};
+    }
+
+function deleteResource(resourceId) {
+      resources.value = resources.value.filter((resource) => resource.id !== resourceId);
+    }
+
+onMounted(() => {
+  getAllResources();
+});
+
 </script>
 
 <template>
